@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { Store, HOME, recents, remember, forget, serverInfo, writeAtomic, keyOf, config, saveConfig } from "../core/store.js";
 import * as Animatic from "../core/animatic.js"; import * as Media from "../core/media.js";
-import { EditError } from "../core/model.js";
+import { EditError, apply } from "../core/model.js";
 
 const ROOT = path.resolve(import.meta.dirname, ".."), VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "..", ".claude-plugin", "plugin.json"), "utf8")).version;
 const REPO = path.resolve(ROOT, "../..");
@@ -83,8 +83,13 @@ const API = {
 const PAPI = {
   "GET doc": (p) => { const d = p.store.read(), s = p.store.stacks(); return { doc: d, dir: p.store.dir, undo: s.undo.at(-1) && { label: s.undo.at(-1).label, by: s.undo.at(-1).by }, redo: s.redo.at(-1) && { label: s.redo.at(-1).label, by: s.redo.at(-1).by } }; },
   "POST edit": async (p, req) => { const o = await json(req), r = await p.store.edit(o.ops, { by: o.by === "claude" ? "claude" : "user", label: o.label }); p.rev = r.rev; if (r.changed) send(p, "change", { rev: r.rev, from: o.client }); return { rev: r.rev, results: r.results }; },
-  "POST step": async (p, req) => { const o = await json(req), r = await p.store.step(o.which === "redo" ? "redo" : "undo", o.by === "claude" ? "claude" : "user"); p.rev = r.rev; send(p, "change", { rev: r.rev }); return { rev: r.rev, label: r.label, by: r.by }; },
-  "GET history": (p) => p.store.history().slice(-200).reverse().map(({ diff, ...h }) => ({ ...h, count: Object.keys(diff).length })),
+  /** Point a source at another file, for media that moved. The clips stay as they are. */
+  "POST relink": async (p, req) => { const o = await json(req), d = await Media.describe(p.store, [o.file]); if (d.known.length) throw new Bad(400, "This file is already in the project"); if (!d.ops.length) throw new Bad(400, d.skipped[0]?.[1] || "File not found"); const { op, id, added, ...m } = { name: path.basename(o.file), ...d.ops[0] }, r = await p.store.edit([{ op: "setMedia", id: o.id, ...m }], { by: "user", label: o.label }); p.rev = r.rev; send(p, "change", { rev: r.rev }); return { rev: r.rev }; },
+  /** What the operations would change, without saving. The window shows this while something is dragged. */
+  "POST preview": async (p, req) => { const { diff } = apply(p.store.read(), (await json(req)).ops); return { rev: p.rev, diff: Object.fromEntries(Object.entries(diff).map(([k, v]) => [k, v[1]])) }; },
+  "POST step": async (p, req) => { const o = await json(req), one = () => p.store.step(o.which === "redo" ? "redo" : "undo", o.by === "claude" ? "claude" : "user"); let r = await one(); for (let i = 1; i < Math.min(1000, o.count || 1); i++) r = await one(); p.rev = r.rev; send(p, "change", { rev: r.rev }); return { rev: r.rev, label: r.label, by: r.by }; },
+  /** steps: how many undos take the project back to just after this entry. */
+  "GET history": (p) => { const u = p.store.stacks().undo, n = new Map(u.map((h, i) => [h.rev, u.length - 1 - i])); return p.store.history().slice(-300).reverse().map(({ diff, ...h }) => ({ ...h, count: Object.keys(diff).length, steps: n.get(h.rev) })); },
   "POST import": async (p, req) => { const o = await json(req), d = await Media.describe(p.store, o.paths); if (d.ops.length) { const r = await p.store.edit(d.ops, { by: "user", label: "import" }); d.ids = r.results; p.rev = r.rev; send(p, "change", { rev: r.rev }); } return { ids: d.ids || [], known: d.known, skipped: d.skipped }; },
   "POST animatic": async (p, req) => { const o = await json(req), f = path.resolve(o.file || ""), r = await Animatic.load(p.store, fs.readFileSync(f, "utf8"), { by: "user", root: path.dirname(f), label: o.label, force: !!o.force }); p.rev = r.rev; send(p, "change", { rev: r.rev }); return r; },
   "POST animatic-pack": async (p, req) => { const o = await json(req), dir = path.join(p.store.dir, "exports"); fs.mkdirSync(dir, { recursive: true }); return Animatic.pack(p.store, free(dir, (p.store.read().name || "animatic") + " animatic"), { prompts: !!o.prompts }); },
@@ -95,6 +100,8 @@ const PAPI = {
     await new Promise((ok, no) => { req.pipe(w); w.on("finish", ok); w.on("error", no); req.on("aborted", () => { w.destroy(); fs.unlink(f, () => {}); no(new Bad(400, "Upload stopped")); }); }); return { path: f };
   },
   "GET source": async (p, req, u, res) => { const [id, m] = media(p, u), f = p.store.toFile(m.path); file(req, res, Media.needsCopy(m, f) ? await Media.editCopy(p.store, id, m) : f); },
+  /** Where the native window reads a source from. copy=1 asks for the edit copy when the computer cannot decode the original. */
+  "GET path": async (p, req, u) => { const [id, m] = media(p, u), f = p.store.toFile(m.path); if (!fs.existsSync(f)) throw new Bad(404, "File not found: " + path.basename(f)); if (m.kind === "video" && m.alpha) return { file: await Media.stackedCopy(p.store, id, m), stacked: true }; return { file: u.searchParams.get("copy") || (Media.needsCopy(m, f) && m.kind !== "image") ? await Media.editCopy(p.store, id, m) : f }; },
   "GET thumbs": async (p, req, u, res) => { const [id, m] = media(p, u); file(req, res, await Media.thumbs(p.store, id, m), "max-age=31536000"); },
   "GET wave": async (p, req, u, res) => { const [id, m] = media(p, u); file(req, res, await Media.wave(p.store, id, m), "max-age=31536000"); },
   "POST beats": async (p, req) => { const o = await json(req), m = p.store.read().media[o.media]; if (!m) throw new Bad(404, "No media"); return Media.beats(p.store.toFile(m.path)); },
@@ -107,9 +114,10 @@ const PAPI = {
   "POST export": async (p, req) => { const o = await json(req); return ask(p, "export", o, 20000); },
   "POST done": async (p, req) => { const o = await json(req), j = jobs.get(o.id); if (j) { clearTimeout(j.timer); jobs.delete(o.id); o.error ? j.reject(new Bad(500, o.error)) : j.resolve(o.result ?? {}); } return {}; },
   "GET exports": () => [...exportsNow.values()].map(({ fd, ...e }) => e),
-  "POST export-start": async (p, req) => { const o = await json(req), dir = path.join(p.store.dir, "exports"); fs.mkdirSync(dir, { recursive: true }); const f = free(dir, o.name), id = crypto.randomUUID(), tmp = f + ".part"; exportsNow.set(id, { id, name: path.basename(f), file: f, tmp, state: "running", progress: 0, started: Date.now(), fd: fs.openSync(tmp, "w") }); return { id, file: f }; },
+  "POST export-start": async (p, req) => { const o = await json(req), dir = path.join(p.store.dir, "exports"); fs.mkdirSync(dir, { recursive: true }); const f = free(dir, o.name), id = crypto.randomUUID(), tmp = f + ".part"; exportsNow.set(id, { id, name: path.basename(f), file: f, tmp, state: "running", progress: 0, started: Date.now(), fd: o.native ? null : fs.openSync(tmp, "w") }); return { id, file: f, tmp }; },
+  "POST export-progress": async (p, req) => { const o = await json(req), e = exportsNow.get(o.id); if (e?.state !== "running") throw new Bad(404, "No such export"); e.progress = o.progress; e.touched = Date.now(); return {}; },
   "POST export-write": async (p, req, u) => { const e = exportsNow.get(u.searchParams.get("id")); if (e?.state !== "running") throw new Bad(404, "No such export"); const b = await body(req, 64e6); fs.writeSync(e.fd, b, 0, b.length, +u.searchParams.get("pos")); e.touched = Date.now(); e.progress = +(u.searchParams.get("progress") || e.progress); return {}; },
-  "POST export-end": async (p, req) => { const o = await json(req), e = exportsNow.get(o.id); if (!e || e.state !== "running") return {}; fs.closeSync(e.fd); if (o.error) { fs.unlinkSync(e.tmp); e.state = "failed"; e.error = o.error; } else { if (o.audio && o.audio !== "aac" && Media.ffmpegDir()) await Media.toAac(e.tmp).catch((x) => console.error(x)); fs.renameSync(e.tmp, e.file); e.state = "done"; e.progress = 1; e.size = fs.statSync(e.file).size; } e.ended = Date.now(); return { file: e.file, size: e.size }; },
+  "POST export-end": async (p, req) => { const o = await json(req), e = exportsNow.get(o.id); if (!e || e.state !== "running") return {}; if (e.fd !== null) fs.closeSync(e.fd); if (o.error) { fs.rmSync(e.tmp, { force: true }); e.state = "failed"; e.error = o.error; } else { if (o.audio && o.audio !== "aac" && Media.ffmpegDir()) await Media.toAac(e.tmp).catch((x) => console.error(x)); fs.renameSync(e.tmp, e.file); e.state = "done"; e.progress = 1; e.size = fs.statSync(e.file).size; } e.ended = Date.now(); return { file: e.file, size: e.size }; },
   "POST reveal": async (p, req) => { const f = path.resolve((await json(req)).file || p.store.dir); if (f !== p.store.dir && !f.startsWith(p.store.dir + path.sep)) throw new Bad(403, "Outside the project"); const [c, a] = process.platform === "win32" ? ["explorer.exe", ["/select," + f]] : process.platform === "darwin" ? ["open", ["-R", f]] : ["xdg-open", [path.dirname(f)]]; spawn(c, a, { detached: true, stdio: "ignore", windowsVerbatimArguments: false }).on("error", () => {}).unref(); return {}; },
   "GET events": (p, req, u, res) => {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" }); res.write("retry: 1000\n\n");
@@ -118,7 +126,7 @@ const PAPI = {
   },
 };
 // A window that was closed or crashed in the middle of an export must not leave half a file behind.
-setInterval(() => { for (const e of exportsNow.values()) if (e.state === "running" && Date.now() - (e.touched || e.started) > 300000) { try { fs.closeSync(e.fd); fs.unlinkSync(e.tmp); } catch {} e.state = "failed"; e.error = "The studio window was closed"; } }, 30000).unref();
+setInterval(() => { for (const e of exportsNow.values()) if (e.state === "running" && Date.now() - (e.touched || e.started) > 300000) { try { if (e.fd !== null) fs.closeSync(e.fd); fs.rmSync(e.tmp, { force: true }); } catch {} e.state = "failed"; e.error = "The studio window was closed"; } }, 30000).unref();
 const media = (p, u) => { const id = u.searchParams.get("id"), m = p.store.read().media[id]; if (!m) throw new Bad(404, "No media"); return [id, m]; };
 const same = (a) => typeof a === "string" && a.length === token.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(token));
 
@@ -147,13 +155,13 @@ const server = http.createServer(async (req, res) => {
 });
 export function show(url) { const [c, a] = process.platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url]] : [process.platform === "darwin" ? "open" : "xdg-open", [url]]; spawn(c, a, { detached: true, stdio: "ignore" }).on("error", () => {}).unref(); }
 
-// One server per user: a second start only reports the running one.
-const old = serverInfo();
-const alive = old && (await fetch(`http://127.0.0.1:${old.port}/api/home`, { headers: { "x-token": old.token }, signal: AbortSignal.timeout(1500) }).then((r) => r.ok && r.json()).catch(() => null));
+// One server per user and version: a second start only reports the running one. One of another version may lack what this window needs.
+const old = serverInfo(), lives = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+const alive = old && lives(old.pid) && (await fetch(`http://127.0.0.1:${old.port}/api/home`, { headers: { "x-token": old.token }, signal: AbortSignal.timeout(1500) }).then((r) => r.ok && r.json()).catch(() => null));
 let target = "";
 if (first) target = "?p=" + openProject(path.resolve(first)).key;
 const link = (port, t) => `http://127.0.0.1:${port}/${target}${target ? "&" : "?"}token=${t}`;
-if (alive) { console.log(JSON.stringify({ url: link(old.port, old.token), port: old.port, already: true })); if (!noOpen) show(link(old.port, old.token)); process.exit(0); }
+if (alive?.version === VERSION) { console.log(JSON.stringify({ url: link(old.port, old.token), port: old.port, already: true })); if (!noOpen) show(link(old.port, old.token)); process.exit(0); }
 server.listen(wantPort, "127.0.0.1", () => {
   const { port } = server.address(); fs.mkdirSync(HOME, { recursive: true });
   writeAtomic(path.join(HOME, "server.json"), JSON.stringify({ port, token, pid: process.pid, version: VERSION })); try { fs.chmodSync(path.join(HOME, "server.json"), 0o600); } catch {}

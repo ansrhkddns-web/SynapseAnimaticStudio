@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Developer checks of the native engine without any window. Not part of the program. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework><OutputType>Exe</OutputType><LangVersion>latest</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks><PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF><DebugType>none</DebugType><OutputPath>bin\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><NoWarn>CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="..\..\app\Json.cs;..\..\app\Model.cs;..\..\app\Server.cs;..\..\app\Engine.cs" /><Reference Include="System.Net.Http" /></ItemGroup>
+</Project>

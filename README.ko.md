@@ -16,7 +16,7 @@
 
 ## 설치
 
-**윈도우 프로그램**: 완전한 네이티브 프로그램으로 새로 만들고 있습니다. 준비되면 Releases에 zip을 올립니다. 그때까지는 아래 플러그인을 쓰거나 `windows\build.cmd`로 지금 판을 직접 빌드하세요(.NET SDK 필요).
+**윈도우 프로그램**: [Releases](https://github.com/ansrhkddns-web/SynapseAnimaticStudio/releases)에서 zip을 받아 모두 풀고 `SynapseAnimaticStudio.exe`를 실행하세요. 웹 화면을 쓰지 않는 네이티브 프로그램입니다(윈도우 10·11, 64비트). Node.js는 들어 있고, 원본 준비에 쓰는 [ffmpeg](https://ffmpeg.org/download.html)는 따로 설치합니다. 서명하지 않은 프로그램이라 처음 켤 때 윈도우가 확인 창을 띄울 수 있습니다.
 
 **클로드 연결**(윈도우·맥·리눅스, Node.js 20.11 이상과 ffmpeg 필요)
 

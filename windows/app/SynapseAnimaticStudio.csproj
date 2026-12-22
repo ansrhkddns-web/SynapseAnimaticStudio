@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><LangVersion>latest</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>SynapseAnimaticStudio</AssemblyName><RootNamespace>SynapseAnimaticStudio</RootNamespace><StartupObject>SynapseAnimaticStudio.App</StartupObject>
+    <PlatformTarget>x64</PlatformTarget><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <AssemblyTitle>시냅스 애니메틱 스튜디오</AssemblyTitle><Product>시냅스 애니메틱 스튜디오</Product><Company>SYNAPSE ENT</Company><Version Condition="'$(Version)' == ''">3.0.0</Version>
+    <DebugType>none</DebugType><NoWarn>CA1416;CS4014</NoWarn><SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+    <OutputPath>..\..\dist\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <Resource Include="synapse_ent_ci.png" />
+    <Resource Include="..\..\assets\icon.png" Link="icon.png" />
+    <None Include="..\..\plugin\**" LinkBase="plugin" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\.claude-plugin\marketplace.json" Link=".claude-plugin\marketplace.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

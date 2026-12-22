@@ -102,6 +102,8 @@ export const editCopy = (store, id, m) => {
   const alpha = m.alpha;
   return cached(store, id, m, alpha ? "webm" : "mp4", (out) => run("ffmpeg", [...Q, "-i", src, "-map", "0:v:0", "-map", "0:a:0?", ...(alpha ? ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-crf", "15", "-b:v", "0", "-row-mt", "1", "-c:a", "libopus"] : ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "12", "-preset", "veryfast", "-g", "24", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"]), "-y", out], { low: true }));
 };
+/** Windows has no decoder for see-through film, so the native window gets colour above and transparency below in one picture. */
+export const stackedCopy = (store, id, m) => cached(store, id + "-stack", m, "mp4", (out) => run("ffmpeg", [...Q, ...(/^vp[89]$/.test(m.codec) ? ["-c:v", m.codec === "vp8" ? "libvpx" : "libvpx-vp9"] : []), "-i", store.toFile(m.path), "-filter_complex", "[0:v]format=yuva444p,split[a][b];[b]alphaextract,format=yuv444p[c];[a]format=yuv444p[d];[d][c]vstack,scale=trunc(iw/2)*2:trunc(ih/4)*4,format=yuv420p[o]", "-map", "[o]", "-map", "0:a:0?", "-c:v", "libx264", "-crf", "12", "-preset", "veryfast", "-g", "24", "-c:a", "aac", "-b:a", "256k", "-y", out], { low: true }));
 /** Copy without the notes that cameras, phones and generators hide in files. Picture and sound are not touched, except that stills are written again. */
 export const cleanCopy = (src, out, kind) => run("ffmpeg", [...Q, "-i", src, "-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1", ...(kind === "image" ? ["-frames:v", "1", "-q:v", "1"] : ["-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy", "-fflags", "+bitexact"]), "-y", out]);
 /** Chromium cannot always write AAC, which many players and sites expect. The picture is copied untouched. */

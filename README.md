@@ -25,7 +25,7 @@ claude plugin install animatic-studio@synapse-ent
 
 Then say: *"Open the studio and make an animatic from the files in D:\my-video."*
 
-**Windows app**: being rebuilt as a fully native program. A zip will appear under Releases when it is ready. Until then use the plugin, or build the current shell with `windows\build.cmd` (.NET SDK).
+**Windows app**: download the zip from [Releases](https://github.com/ansrhkddns-web/SynapseAnimaticStudio/releases), extract all of it and start `SynapseAnimaticStudio.exe`. A native program without a web view, for 64-bit Windows 10 and 11. Node.js is included; [ffmpeg](https://ffmpeg.org/download.html), which prepares your footage, is installed separately. The program is not signed, so Windows may ask before the first start.
 
 On macOS and Linux the editor opens in your browser. Use Chrome or Edge.
 

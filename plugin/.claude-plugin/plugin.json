@@ -1,6 +1,6 @@
 {
   "name": "animatic-studio",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Edit video with Claude on one shared timeline: storyboard, animatic, cut, review requests, color, text, sound and export.",
   "author": { "name": "SYNAPSE ENT" },
   "repository": "https://github.com/ansrhkddns-web/SynapseAnimaticStudio",

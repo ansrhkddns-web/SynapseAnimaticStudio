@@ -9,9 +9,12 @@ plugin/                           the product: what users install
   studio/core/                    model.js (operations), animatic.js (load, merge, read back, pack), store.js (files), media.js (ffmpeg)
   studio/server/main.js           local web server for the editor window
   studio/mcp/server.js            the tools Claude uses
-  studio/ui/                      the editor. engine.js draws, mixes and exports
+  studio/ui/                      the editor in a browser (macOS, Linux). engine.js draws, mixes and exports
   studio/vendor/                  mediabunny (MPL-2.0)
-windows/                          Windows shell around the same editor (WebView2)
+windows/                          the Windows program, fully native (no web view)
+  engine/                         C++ DLL: decoding, drawing (Direct3D 11), text, sound, encoding
+  app/                            WPF: the whole editor. Model.cs reads projects, Commands.cs is the one table of commands
+  tools/                          off-screen test driver, comparison with the web engine
 examples/                         an animatic to try
 assets/                           app icon
 tests/  docs/
@@ -33,11 +36,17 @@ The product exists to apply an animatic and give the changes back. The format is
 1. **One list of operations.** The window and Claude both change a project only through `apply()` in `core/model.js`. All operations in a list succeed or none do. The difference is saved, so undo is exact for both.
 2. **The folder is the project.** `project.json` is plain, and media paths inside the folder are relative. No database, no account.
 3. **Whole frames.** Every position is an integer frame. Rounding cannot open one-frame gaps.
-4. **One renderer.** The monitor, the stills Claude looks at and the exported file come from the same compositor and mixer. Something that looks right to Claude is right in the file.
+4. **One renderer per program.** The monitor, the stills Claude looks at and the exported file come from the same compositor and mixer. Something that looks right to Claude is right in the file. The browser editor and the Windows program each have one; `windows/tools/parity.mjs` compares their pictures.
 5. **Requests are talk, not edits.** Undo never removes them, and only the user can mark one done. The tools refuse it for Claude.
 6. **Two writers.** The server and the tools may write at the same moment. A lock folder orders them, and each change is based on the newest file.
 7. **Local only.** The server listens on 127.0.0.1, needs a random token, and refuses other hosts and origins. It serves only media registered in the project.
 8. **Few connections, few processes.** A browser allows six connections to one host. Media is read in bounded ranges, and thumbnails load two at a time so playback never waits. Two ffmpeg jobs run at once. Short jobs keep normal priority: on hybrid processors a low-priority job can wait forever on busy slow cores.
+
+9. **The Windows program never writes a project itself.** It reads the model and sends operations to the same local server the browser uses, so the rules above exist once. Menus, buttons and shortcuts all come from the table in `Commands.cs`.
+
+## Building and testing the Windows program
+
+`windows\build.cmd` builds the engine and the program into `dist\`. It needs the .NET SDK and Visual Studio (or its Build Tools) with the C++ workload. `windows\tools\test.ps1` starts it off-screen and `windows/tools/drive.mjs` works it: one JSON command per argument, for example `node windows/tools/drive.mjs '{"do":"state"}'`.
 
 ## Releasing
 

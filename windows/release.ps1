@@ -3,7 +3,8 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot; $v=(Get-Content "$root\plugin\.claude-plugin\plugin.json" -Raw -Encoding UTF8 | ConvertFrom-Json).version
 $rel="$root\release"; $out="$rel\SynapseAnimaticStudio"; if(Test-Path $rel){Remove-Item $rel -Recurse -Force}
-dotnet build "$PSScriptRoot\src\SynapseAnimaticStudio.csproj" -c Release -nologo -v q "-p:OutputPath=$out/" "-p:Version=$v"
+& "$PSScriptRoot\engine\build.cmd" ..\..\release\SynapseAnimaticStudio; if($LASTEXITCODE){throw 'engine build failed'}
+dotnet build "$PSScriptRoot\app\SynapseAnimaticStudio.csproj" -c Release -nologo -v q "-p:OutputPath=../../release/SynapseAnimaticStudio/" "-p:Version=$v"
 if($LASTEXITCODE){throw 'build failed'}
 Get-ChildItem $out -File -Filter '*.json' | Remove-Item
 $node=(Get-Command node).Source; Copy-Item $node "$out\node.exe"
