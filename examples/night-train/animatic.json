@@ -1,0 +1,13 @@
+{
+  "animatic": 1,
+  "name": "Night train", "width": 1920, "height": 1080, "fps": 24,
+  "shots": [
+    { "id": "s01", "dur": 3, "label": "Platform", "note": "Empty platform, snow. Slow push in." },
+    { "id": "s02", "dur": 1.5, "label": "Hands", "note": "Gloves come off. Close." },
+    { "id": "s03", "dur": 2, "label": "Headlight", "note": "The light grows until the frame is white.", "transition": { "type": "dissolve", "dur": 0.5 } },
+    { "id": "s04", "dur": 1, "label": "Doors", "note": "Doors open. Steam." },
+    { "id": "s05", "dur": 3.5, "label": "Window seat", "note": "She looks back at the platform. The platform slides away." }
+  ],
+  "titles": [{ "id": "t01", "start": 0.5, "dur": 2, "text": "NIGHT TRAIN" }],
+  "markers": [{ "id": "m1", "at": 6.5, "label": "Music comes in" }]
+}

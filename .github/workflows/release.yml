@@ -1,0 +1,22 @@
+name: release
+on: { push: { tags: ["v*"] } }
+permissions: { contents: write }
+jobs:
+  test: { uses: ./.github/workflows/test.yml, permissions: { contents: read } }
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 9.x }
+      - name: the tag must match the version
+        shell: bash
+        run: test "v$(node -p "require('./plugin/.claude-plugin/plugin.json').version")" = "$GITHUB_REF_NAME"
+      - shell: pwsh
+        run: ./windows/release.ps1
+      - shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" release/*.zip --generate-notes

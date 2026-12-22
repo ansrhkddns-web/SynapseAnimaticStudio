@@ -1,0 +1,24 @@
+name: test
+on: { push: { branches: [main] }, pull_request: {}, workflow_call: {} }
+permissions: { contents: read }
+jobs:
+  test:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - { if: runner.os == 'Windows', run: choco install ffmpeg -y --no-progress }
+      - { if: runner.os == 'macOS', run: brew install ffmpeg }
+      - { if: runner.os == 'Linux', run: sudo apt-get update && sudo apt-get install -y ffmpeg }
+      - run: npm test
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npx -y @anthropic-ai/claude-code plugin validate . --strict
+      - run: npx -y @anthropic-ai/claude-code plugin validate ./plugin --strict

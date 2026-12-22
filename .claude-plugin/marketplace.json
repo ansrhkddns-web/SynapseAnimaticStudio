@@ -1,0 +1,8 @@
+{
+  "name": "synapse-ent",
+  "owner": { "name": "SYNAPSE ENT" },
+  "metadata": { "description": "Synapse Animatic Studio: edit video with Claude" },
+  "plugins": [
+    { "name": "animatic-studio", "source": "./plugin", "description": "Edit video with Claude on one shared timeline" }
+  ]
+}

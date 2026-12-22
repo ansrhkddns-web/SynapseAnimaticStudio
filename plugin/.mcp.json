@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "studio": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/studio/mcp/server.js"] }
+  }
+}

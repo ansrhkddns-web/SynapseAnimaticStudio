@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Synapse Animatic Studio</title>
+<link rel="icon" href="/ui/icon.png"><link rel="stylesheet" href="/ui/app.css"></head>
+<body><div id="home" hidden></div>
+<div id="ed" hidden>
+<header class="top"><h1><img src="/ui/icon.png" alt=""><button id="pname" data-t-title="프로젝트 이름 바꾸기"></button></h1><nav id="menus"></nav>
+ <div class="ws" role="group"><button class="tab" data-ws="edit" data-t="편집"></button><button class="tab" data-ws="board" data-t="스토리보드"></button></div><span id="save" role="status"></span><button class="box go" data-c="export" data-t="내보내기"></button></header>
+<section class="pan src" data-focus="src"><div class="hd"><button class="tab" data-l="bin" data-t="미디어"></button><button class="tab" data-l="src" data-t="소스"></button><i class="sp"></i><button data-c="import" id="imp" data-t="가져오기"></button></div>
+ <div id="pBin" class="col"><div class="hd"><input id="find" type="search" data-t-ph="이름 찾기"><select id="kind"><option value="" data-t="모두"></option><option value="video" data-t="영상"></option><option value="audio" data-t="소리"></option><option value="image" data-t="그림"></option><option value="unused" data-t="안 쓴 것"></option></select></div><div id="bin"></div></div>
+ <div id="pSrc" class="col" hidden><div class="fit"><div id="sbox"></div></div><div class="tc"><b id="stc"></b><span id="sname" class="mu"></span></div><canvas id="sbar"></canvas><div class="tr" id="str"></div><div class="tr" id="sins"></div></div>
+ <i class="grip gv" data-g="l"></i></section>
+<section class="pan prg" data-focus="prg"><div class="fit"><div class="stage" id="stage"><canvas id="cv"></canvas><div id="empty"></div><div id="giz" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i><i data-h="rot"></i></div><div id="pins"></div></div></div>
+ <div class="tc"><input id="ptc" spellcheck="false"><span class="mu" id="pinfo"></span><span id="plen" class="mu"></span></div><div class="tr" id="ptr"></div></section>
+<aside class="pan ins"><i class="grip gv gl" data-g="r"></i><div class="hd"><button class="tab" data-r="prop" data-t="속성"></button><button class="tab" data-r="req"><span data-t="요청"></span><b id="nreq"></b></button><button class="tab" data-r="hist" data-t="기록"></button></div><div id="prop" class="scr"></div><div id="req" class="scr" hidden></div><div id="hist" class="scr" hidden></div></aside>
+<section class="over" id="board" hidden><div class="hd"><button data-c="addshot" class="box" data-t="빈 샷 추가"></button><i class="sp"></i><span class="mu" data-t="크기"></span><input id="bz" type="range" min="160" max="460" step="10"></div><div class="scr"><div id="cards"></div></div></section>
+<section class="pan tim" data-focus="prg"><i class="grip gh" data-g="t"></i><div class="tb" id="ttb"></div><div class="tw"><div id="heads"></div><div class="lane" id="lane"><canvas id="tl" tabindex="0"></canvas><i id="ph"></i></div><canvas id="vu"></canvas></div><canvas id="mini"></canvas></section>
+<footer class="bot"><span id="hint"></span><i class="sp"></i><span id="who"></span><span id="stat"></span></footer></div>
+<div id="toast" role="status" hidden></div><dialog id="dlg"></dialog>
+<script type="module" src="/ui/app.js"></script></body></html>

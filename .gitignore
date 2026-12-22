@@ -1,0 +1,10 @@
+dist/
+.scratch/
+node_modules/
+bin/
+obj/
+*.log
+# personal start list of the developer's own copy
+windows/기본_프로젝트.json
+release/
+CLAUDE.local.md
