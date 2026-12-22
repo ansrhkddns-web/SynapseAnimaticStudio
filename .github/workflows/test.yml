@@ -6,6 +6,7 @@ jobs:
     strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    continue-on-error: ${{ matrix.os == 'macos-latest' }} # a macOS machine is not always given; its result does not hold up a release
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,6 +15,15 @@ jobs:
       - { if: runner.os == 'macOS', run: brew install ffmpeg }
       - { if: runner.os == 'Linux', run: sudo apt-get update && sudo apt-get install -y ffmpeg }
       - run: npm test
+  windows-program:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 9.x }
+      - { shell: cmd, run: windows\build.cmd }
+      - { shell: bash, run: ls -l dist/SynapseAnimaticStudio.exe dist/sas_engine.dll dist/plugin/studio/server/main.js }
   validate:
     runs-on: ubuntu-latest
     steps:
