@@ -52,7 +52,7 @@ Titles take `text` as a string, or `{ "text", "size", "weight", "color", "align"
 
 ## In a Claude artifact
 
-The studio also loads from the address of an artifact (`https://claude.ai/artifact/...`). Put this file into the artifact as `animatic.json`, next to `index.html`, and the films, pictures and sound at the paths it names. The user gives the studio the address, and gives it again to get your next version.
+The studio opens an artifact (`https://claude.ai/artifact/...`) as it is, and the user can copy it into a project of their own. For the copy, put this file into the artifact as `animatic.json`, next to `index.html`, and the films, pictures and sound at the paths it names. Copying again brings only what you changed.
 
 - Only files of the artifact itself are used. Other addresses and paths are reported as missing.
 - Film files count against the limits of an artifact. Join short shots into one reel and name the parts with `#t=`.

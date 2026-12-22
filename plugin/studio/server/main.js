@@ -66,6 +66,7 @@ const API = {
   "GET home": () => ({ version: VERSION, market: MARKET, ffmpeg: Media.ffmpegDir(), config: config(), user: os.homedir(), recents: recents().map((r) => ({ ...r, key: keyOf(r.dir), missing: !Store.isProject(r.dir) })) }),
   "POST open": async (req) => { const o = await json(req); if (!Store.isProject(o.dir || "")) throw new Bad(404, "There is no project in this folder"); return openProject(o.dir); },
   "POST create": async (req) => { const o = await json(req); if (!path.isAbsolute(o.dir || "")) throw new Bad(400, "Choose a folder"); Store.create(o.dir, o.options); return openProject(o.dir); },
+  "GET progress": () => Media.work,
   /** Open an animatic file: the project lives in the same folder. */
   "POST animatic-open": async (req) => { const o = await json(req), f = path.resolve(o.file || ""), root = path.dirname(f), dir = o.dir ? path.resolve(o.dir) : root, d = Animatic.parse(fs.readFileSync(f, "utf8")); if (!Store.isProject(dir)) Store.create(dir, JSON.parse(JSON.stringify({ name: d.name, width: d.width, height: d.height, fps: d.fps }))); const report = await Animatic.load(new Store(dir), d, { by: "user", root, label: o.label }); return { ...openProject(dir), report }; },
   "POST forget": async (req) => { forget((await json(req)).key); return {}; },

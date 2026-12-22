@@ -23,7 +23,7 @@ namespace SynapseAnimaticStudio
         public static Artifact Find(Uri u) => Items.FirstOrDefault(x => Key(x.Url) == Key(u.AbsoluteUri));
         /// The address a project was loaded from
         public static Artifact Of(string dir) => Items.Where(a => a.Dir != null && string.Equals(a.Dir, dir, StringComparison.OrdinalIgnoreCase)).OrderByDescending(a => a.Opened).FirstOrDefault();
-        public static void Linked(Uri u, string dir, string title) { var a = Find(u); if (a == null) Items.Add(a = new Artifact()); a.Url = u.AbsoluteUri; a.Dir = dir; if (a.Title == "") a.Title = title ?? ""; a.Opened = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds; Save(); }
+        public static Artifact Linked(Uri u, string dir, string title) { var a = Find(u); if (a == null) Items.Add(a = new Artifact()); a.Url = u.AbsoluteUri; if (dir != null) a.Dir = dir; if (a.Title == "") a.Title = title ?? ""; a.Opened = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds; Save(); return a; }
         public static void Rename(Artifact a, string t) { a.Title = t; Save(); } public static void Remove(Artifact a) { Items.Remove(a); Save(); }
         public static string Picture(Artifact a) { if (a.Thumb == null) return null; var f = Path.Combine(App.Data, "thumbs", Path.GetFileName(a.Thumb)); return File.Exists(f) ? f : null; }
     }

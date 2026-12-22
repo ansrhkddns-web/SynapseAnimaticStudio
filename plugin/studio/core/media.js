@@ -107,13 +107,15 @@ export const stackedCopy = (store, id, m) => cached(store, id + "-stack", m, "mp
 /** Copy without the notes that cameras, phones and generators hide in files. Picture and sound are not touched, except that stills are written again. */
 export const cleanCopy = (src, out, kind) => run("ffmpeg", [...Q, "-i", src, "-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1", ...(kind === "image" ? ["-frames:v", "1", "-q:v", "1"] : ["-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy", "-fflags", "+bitexact"]), "-y", out]);
 /** Chromium cannot always write AAC, which many players and sites expect. The picture is copied untouched. */
+/** What a long import is doing now, for whoever shows it */
+export const work = { what: "", n: 0, of: 0 };
 /** Parts of one film as files of their own, to the frame. The film is decoded once for many parts: [from, to, file] in seconds. */
 export async function cutParts(src, parts) {
   const fps = (await probe(src)).fps || 24;
   for (let i = 0; i < parts.length; i += 24) {
     const some = parts.slice(i, i + 24), first = Math.max(0, Math.min(...some.map((x) => x[0])) - 0.4 / fps);
     await run("ffmpeg", [...Q, "-ss", String(first), "-i", src, ...some.flatMap(([a, b, out]) => ["-ss", String(Math.max(0, a - 0.4 / fps - first)), "-t", String(b - a), "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "aac", "-map_metadata", "-1", "-threads", "2", "-y", out + ".part.mp4"])]);
-    for (const [, , out] of some) fs.renameSync(out + ".part.mp4", out);
+    for (const [, , out] of some) fs.renameSync(out + ".part.mp4", out); work.n += some.length;
   }
 }
 export async function toAac(file) {
@@ -166,8 +168,8 @@ export async function describe(store, inputs) {
   inputs.forEach((f) => walk(path.resolve(store.dir, f), 0));
   if (files.length && !ffmpegDir()) throw new Error(FFMPEG_HELP);
   const have = new Map(Object.entries(store.read().media).map(([id, m]) => [store.toFile(m.path), id])), ops = [], known = [];
-  const fresh = files.filter((f) => !have.has(f) || !known.push(have.get(f))), found = []; let next = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => { while (next < fresh.length) { const i = next++, f = fresh[i]; try { found[i] = { op: "addMedia", path: store.toStored(f), ...(await probe(f)) }; } catch (e) { skipped.push([f, e.message]); } } }));
+  const fresh = files.filter((f) => !have.has(f) || !known.push(have.get(f))), found = []; let next = 0; Object.assign(work, { what: "read", n: 0, of: fresh.length });
+  await Promise.all(Array.from({ length: 6 }, async () => { while (next < fresh.length) { const i = next++, f = fresh[i]; try { found[i] = { op: "addMedia", path: store.toStored(f), ...(await probe(f)) }; } catch (e) { skipped.push([f, e.message]); } work.n++; } })); work.what = "";
   ops.push(...found.filter(Boolean));
   return { ops, known, skipped };
 }

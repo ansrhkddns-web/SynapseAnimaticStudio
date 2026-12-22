@@ -141,7 +141,7 @@ async function pieces(store, files, root) {
     const a = +m[2], b = +m[3]; if (b <= a) fail(`"${f}": the part must end after it begins`); const to = path.join(store.dir, "media", "parts", `${path.basename(src, path.extname(src))} ${a}-${b} ${st.size.toString(36)}.mp4`);
     if (!fs.existsSync(to)) jobs.set(src, [...(jobs.get(src) || []), [a, b, to]]); out.set(f, to);
   }
-  if (jobs.size) fs.mkdirSync(path.join(store.dir, "media", "parts"), { recursive: true }); await Promise.all([...jobs].map(([src, L]) => Media.cutParts(src, L.sort((x, y) => x[0] - y[0])))); return out;
+  if (jobs.size) fs.mkdirSync(path.join(store.dir, "media", "parts"), { recursive: true }); Object.assign(Media.work, { what: jobs.size ? "cut" : "", n: 0, of: [...jobs.values()].reduce((n, L) => n + L.length, 0) }); await Promise.all([...jobs].map(([src, L]) => Media.cutParts(src, L.sort((x, y) => x[0] - y[0])))); return out;
 }
 export const lastRev = (s) => { try { return JSON.parse(fs.readFileSync(state(s), "utf8")).rev; } catch { return 0; } };
 const readState = (s) => { try { return JSON.parse(fs.readFileSync(state(s), "utf8")).items; } catch { return {}; } };

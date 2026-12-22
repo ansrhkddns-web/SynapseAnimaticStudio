@@ -82,9 +82,10 @@ namespace SynapseAnimaticStudio
 
         public BitmapSource Thumbs(Media m) => m == null || m.Kind == "audio" ? null : Lazy("t" + m.Id, m.Ver, async () => { var b = await Server.Bytes(Api("thumbs", m.Id)).ConfigureAwait(false); var i = new BitmapImage(); i.BeginInit(); i.CacheOption = BitmapCacheOption.OnLoad; i.StreamSource = new MemoryStream(b); i.EndInit(); i.Freeze(); return i; }) as BitmapSource;
         public byte[] Wave(Media m) => m == null || !m.Sound ? null : Lazy("w" + m.Id, m.Ver, async () => await Server.Bytes(Api("wave", m.Id)).ConfigureAwait(false)) as byte[];
+        readonly HashSet<string> coming = new HashSet<string>(); public int Left { get { lock (sheets) return coming.Count; } } public bool Coming(Media m, char what) { lock (sheets) return m != null && coming.Contains(what + m.Id); }
         object Lazy(string k, string ver, Func<Task<object>> f)
         {
-            lock (sheets) { if (sheets.TryGetValue(k + ver, out var v)) return v; sheets[k + ver] = null; waiting.AddLast((k, async () => { try { var r = await f().ConfigureAwait(false); lock (sheets) sheets[k + ver] = r; Loaded?.Invoke(); } catch (Exception e) { if (!(e is ServerError)) App.Log(e); } })); if (pumping >= 2) return null; pumping++; }
+            lock (sheets) { if (sheets.TryGetValue(k + ver, out var v)) return v; sheets[k + ver] = null; coming.Add(k); waiting.AddLast((k, async () => { try { var r = await f().ConfigureAwait(false); lock (sheets) sheets[k + ver] = r; Loaded?.Invoke(); } catch (Exception e) { if (!(e is ServerError)) App.Log(e); } finally { lock (sheets) coming.Remove(k); } })); if (pumping >= 2) return null; pumping++; }
             Task.Run(Pump); return null;
         }
         async Task Pump() { for (; ; ) { HashSet<string> see = First(); Func<Task> go; lock (sheets) { if (waiting.Count == 0) { pumping--; return; } var n = waiting.First; for (var x = waiting.First; x != null; x = x.Next) if (see.Contains(x.Value.Key)) { n = x; break; } waiting.Remove(n); go = n.Value.Go; } await go().ConfigureAwait(false); } }

@@ -27,8 +27,13 @@ namespace SynapseAnimaticStudio
         }
         public async Task Open()
         {
-            await Load(true); Tl.Fit(); Frame(); _ = Server.Events(Key, (n, d) => disp.BeginInvoke(new Action(() => On(n, d))), on => disp.BeginInvoke(new Action(() => { if (closed) return; if (!on) Status("연결 끊김"); else _ = Queue(async () => { await Load(); Status("저장됨"); }); })), stop.Token);
+            await Load(true); Tl.Fit(); Frame(); Pulse(); _ = Server.Events(Key, (n, d) => disp.BeginInvoke(new Action(() => On(n, d))), on => disp.BeginInvoke(new Action(() => { if (closed) return; if (!on) Status("연결 끊김"); else _ = Queue(async () => { await Load(); Status("저장됨"); }); })), stop.Token);
             await Task.Delay(4000); if (!closed) await Cover();
+        }
+        /// While pictures and sounds are still being read, show it: the empty places shimmer and the foot line counts
+        void Pulse()
+        {
+            int most = 0; var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(70) }; t.Tick += (s, e) => { if (closed) { t.Stop(); return; } int n = Lib.Left; if (n == 0) { if (most > 0) { most = 0; Shell.Busy.Text = ""; Tl.Beat(); Bin.Pictures(); } return; } most = Math.Max(most, n); Shell.Busy.Text = L.T("그림 읽는 중 {0} / {1}", most - n, most); if (Playing) return; Tl.Beat(); Bin.Pictures(); }; t.Start();
         }
         public async Task Close() { if (closed) return; await Cover(); closed = true; stop.Cancel(); exporting?.Cancel(); await Task.Run(() => Player.Close()); Lib.Close(); }
 

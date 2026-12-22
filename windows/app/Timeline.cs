@@ -70,13 +70,15 @@ namespace SynapseAnimaticStudio
             if (sel && w > 40 && !txt) foreach (var fx in new[] { x + c.FadeIn * Z, all.Right - c.FadeOut * Z }) g.DrawRectangle(Brushes.White, null, new Rect(Math.Max(x + 1, Math.Min(all.Right - 8, fx - 3)), y + top + 1, 7, 7));
             if (dim) g.Pop(); g.Pop(); bool fl = flash.Contains(c.Id); if (sel || fl) g.DrawRectangle(null, sel ? selPen : flashPen, new Rect(all.X + 1, y + 1, Math.Max(1, all.Width - 2), Math.Max(1, h - 2)));
         }
+        static void Shine(DrawingContext g, double x, double y, double w, double h, double W_) { double a = Math.Max(0, x), b = Math.Min(W_, x + w); if (b > a) g.DrawRectangle(Ui.Shine(W_), null, new Rect(a, y, b - a, h)); }
+        public void Beat() => lane.InvalidateVisual();
         void Thumbs(DrawingContext g, Clip c, Media m, double x, double y, double w, double h, double W_, double fps)
         {
-            if (h < 6 || E.Lib.Thumbs(m) == null) return; double tw = h * 16 / 9; for (int i = Math.Max(0, (int)Math.Floor(-x / tw)); i * tw < w && x + i * tw < W_; i++) { var p = E.Lib.Cell(m, M.SourceFrame(c, Math.Min(c.Dur - 1, i * tw / Z)) / fps); if (p != null) g.DrawImage(p, new Rect(x + i * tw, y, tw, h)); }
+            if (h < 6) return; if (E.Lib.Thumbs(m) == null) { if (E.Lib.Coming(m, 't')) Shine(g, x, y, w, h, W_); return; } double tw = h * 16 / 9; for (int i = Math.Max(0, (int)Math.Floor(-x / tw)); i * tw < w && x + i * tw < W_; i++) { var p = E.Lib.Cell(m, M.SourceFrame(c, Math.Min(c.Dur - 1, i * tw / Z)) / fps); if (p != null) g.DrawImage(p, new Rect(x + i * tw, y, tw, h)); }
         }
         void Wave(DrawingContext g, Clip c, Media m, double x, double y, double w, double h, double W_, double fps, Brush b)
         {
-            var d = E.Lib.Wave(m); if (d == null || h < 4) return; int a = (int)Math.Max(0, Math.Floor(-x)), z = (int)Math.Min(w, W_ - x); double amp = Math.Pow(10, M.Prop(c, "gain", 0) / 20) * h / 255, s0 = M.SourceFrame(c, a / Z) / fps * 100; var geo = new StreamGeometry();
+            var d = E.Lib.Wave(m); if (d == null && h > 3 && E.Lib.Coming(m, 'w')) Shine(g, x, y, w, h, W_); if (d == null || h < 4) return; int a = (int)Math.Max(0, Math.Floor(-x)), z = (int)Math.Min(w, W_ - x); double amp = Math.Pow(10, M.Prop(c, "gain", 0) / 20) * h / 255, s0 = M.SourceFrame(c, a / Z) / fps * 100; var geo = new StreamGeometry();
             using (var s = geo.Open()) for (int i = a; i < z; i++) { double s1 = M.SourceFrame(c, (i + 1) / Z) / fps * 100, lo = Math.Min(s0, s1), hi = Math.Max(s0, s1); s0 = s1; int j = Math.Max(0, (int)lo), e = Math.Min(d.Length, Math.Max(j + 1, (int)Math.Ceiling(hi))), q = Math.Max(1, (e - j) / 40), v = 0; for (; j < e; j += q) if (d[j] > v) v = d[j]; double k = Math.Max(1, Math.Min(h, v * amp)), y0 = y + (h - k) / 2, x0 = x + i; s.BeginFigure(new Point(x0, y0), true, true); s.LineTo(new Point(x0 + 1, y0), false, false); s.LineTo(new Point(x0 + 1, y0 + k), false, false); s.LineTo(new Point(x0, y0 + k), false, false); }
             geo.Freeze(); g.DrawGeometry(b, null, geo);
         }

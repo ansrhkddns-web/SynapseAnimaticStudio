@@ -68,6 +68,7 @@ namespace SynapseAnimaticStudio
                 case "intro": { var i = new Intro { Width = 1200, Height = 700 }; i.At(q["t"].Num()); var w = new Window { Content = i, Width = 1220, Height = 740, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false }; w.Show(); await Idle(); Shot(i, q["shot"].Str()); w.Close(); break; }
                 case "size": App.Win.Width = q["w"].Num(); App.Win.Height = q["h"].Num(); break;
                 case "shot": await Idle(); Shot(Root, q["file"].Str()); break;
+                case "page": { var g = App.Win.Page; if (g != null && q["file"].Is) await g.Snap(q["file"].Str()); a = J.Obj("page", g != null, "shown", g?.Shown ?? false, "url", g?.Url, "r", g != null && q["js"].Is && g.At.Host != "claude.ai" ? await g.Ask(q["js"].Str()) : null); break; }
                 case "wait": await Task.Delay(q["ms"].Int(200)); break;
                 case "commands": a = J.Obj("commands", e.Cmds.Values.Select(c => J.Obj("id", c.Id, "label", c.Label, "icon", c.Icon, "hasIcon", c.Icon != null && Icons.Names.Contains(c.Icon), "key", c.Key)).ToList()); break;
                 case "clip": a = e.Doc.Clips[q["id"].Str()].D; break;

@@ -37,6 +37,12 @@ namespace SynapseAnimaticStudio
             e.CaptureMouse(); MouseEventHandler m = null, lost = null; MouseButtonEventHandler u = null; bool over = false; void End() { if (over) return; over = true; e.MouseMove -= m; e.MouseUp -= u; e.LostMouseCapture -= lost; e.ReleaseMouseCapture(); up?.Invoke(); }
             m = (s, a) => move(a); u = (s, a) => { if (a.ChangedButton == down.ChangedButton) { a.Handled = true; End(); } }; lost = (s, a) => End(); e.MouseMove += m; e.MouseUp += u; e.LostMouseCapture += lost; down.Handled = true;
         }
+        static double shineAt = -1, shineW; static Brush shine;
+        /// A light that sweeps over what is still loading, in step across a view this wide
+        public static Brush Shine(double w)
+        {
+            double t = SystemParameters.ClientAreaAnimation ? Environment.TickCount % 1600 / 1600.0 : .5; if (t == shineAt && w == shineW) return shine; shineAt = t; shineW = w; double x = -160 + t * (w + 320); var b = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(x - 160, 0), EndPoint = new Point(x + 160, 0) }; foreach (var (c, o) in new[] { ("#10FFFFFF", 0.0), ("#40FFFFFF", .5), ("#10FFFFFF", 1.0) }) b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(c), o)); b.Freeze(); return shine = b;
+        }
         public static bool Ctrl => (Mods() & ModifierKeys.Control) != 0; public static bool Shift => (Mods() & ModifierKeys.Shift) != 0; public static bool Alt => (Mods() & ModifierKeys.Alt) != 0;
         public static Func<ModifierKeys> Mods = () => Keyboard.Modifiers;
 
