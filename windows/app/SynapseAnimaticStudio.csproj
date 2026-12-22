@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Net.Http" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" GeneratePathProperty="true" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" Link="WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="synapse_ent_ci.png" />
     <Resource Include="..\..\assets\icon.png" Link="icon.png" />
     <None Include="..\..\plugin\**" LinkBase="plugin" CopyToOutputDirectory="PreserveNewest" />

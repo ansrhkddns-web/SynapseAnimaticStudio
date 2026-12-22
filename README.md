@@ -10,6 +10,8 @@ Claude writes the animatic  ->  the studio lays it out  ->  you trim and leave r
           +---------- Claude reads your changes and requests <-------+
 ```
 
+The animatic can live in a Claude artifact: in the Windows app choose **Load animatic** and paste its address (`https://claude.ai/artifact/...`). Shots, films and sound land on the timeline, and the same address brings the next version. A private artifact asks for your Claude sign-in once.
+
 A new version never wipes out your hand edits. If you both changed the same thing, yours stays and the studio says so.
 
 Everything stays on your computer. Your footage is never uploaded by the studio. To hand a film to someone else, use **Project → Export animatic**: it copies only the files on the timeline, under new names, and leaves out folder paths, history and requests. Prompts are included only if you tick the box.
@@ -25,7 +27,7 @@ claude plugin install animatic-studio@synapse-ent
 
 Then say: *"Open the studio and make an animatic from the files in D:\my-video."*
 
-**Windows app**: download the zip from [Releases](https://github.com/ansrhkddns-web/SynapseAnimaticStudio/releases), extract all of it and start `SynapseAnimaticStudio.exe`. A native program without a web view, for 64-bit Windows 10 and 11. Node.js is included; [ffmpeg](https://ffmpeg.org/download.html), which prepares your footage, is installed separately. The program is not signed, so Windows may ask before the first start.
+**Windows app**: download the zip from [Releases](https://github.com/ansrhkddns-web/SynapseAnimaticStudio/releases), extract all of it and start `SynapseAnimaticStudio.exe`. A native program (a small browser window is used only to read Claude addresses), for 64-bit Windows 10 and 11. Node.js is included; [ffmpeg](https://ffmpeg.org/download.html), which prepares your footage, is installed separately. The program is not signed, so Windows may ask before the first start.
 
 On macOS and Linux the editor opens in your browser. Use Chrome or Edge.
 

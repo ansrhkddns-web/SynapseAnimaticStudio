@@ -28,6 +28,8 @@ Keep `id` for the life of a shot, even when it moves or its picture changes. It 
 
 If load says the times no longer fit, nothing was changed. Read the animatic, make your change in that, send it back.
 
+**When the animatic lives in a Claude artifact**, put `animatic.json` into the artifact beside its page, and update it whenever you update the page ("In a Claude artifact" in [animatic.md](animatic.md)). In the Windows program the user pastes the artifact's address into "애니메틱 불러오기" (Load animatic), and does it again for the next version. Give them the address when you are done.
+
 ## Which job is it?
 
 **A new film or animatic**

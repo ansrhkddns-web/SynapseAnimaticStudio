@@ -90,8 +90,8 @@ const WHAT = { time: "time", src: "part of the source", media: "picture", track:
  * Returns a report for the sender: what was applied, what was kept, what the user should be asked.
  */
 export async function load(store, input, { by = "claude", root = store.dir, force = false, label } = {}) {
-  const d = parse(input), files = [...new Set(Object.keys(KINDS).flatMap((s) => (d[s] || []).flatMap((x) => [x.file, ...(x.takes || [])])).filter(Boolean))], abs = (f) => path.resolve(root, f);
-  const missing = files.filter((f) => !Media.kindOf(f) || !fs.statSync(abs(f), { throwIfNoEntry: false })?.isFile()), found = await Media.describe(store, files.filter((f) => !missing.includes(f)).map(abs)), bad = [...missing.map((f) => [f, "not found or not a video, sound or picture"]), ...found.skipped];
+  const d = parse(input), files = [...new Set(Object.keys(KINDS).flatMap((s) => (d[s] || []).flatMap((x) => [x.file, ...(x.takes || [])])).filter(Boolean))], part = await pieces(store, files, root), abs = (f) => part.get(f) || path.resolve(root, f);
+  const missing = files.filter((f) => !Media.kindOf(abs(f)) || !fs.statSync(abs(f), { throwIfNoEntry: false })?.isFile()), found = await Media.describe(store, files.filter((f) => !missing.includes(f)).map(abs)), bad = [...missing.map((f) => [f, "not found or not a video, sound or picture"]), ...found.skipped];
   let p = store.read(); const setup = [], S = p.settings, fresh = !Object.keys(p.clips).length;
   if (fresh) { const s = {}; for (const k of ["width", "height", "fps"]) if (d[k] && d[k] !== S[k]) s[k] = d[k]; if (Object.keys(s).length) setup.push({ op: "settings", ...s }); if (d.name) setup.push({ op: "rename", name: d.name }); }
   else if (d.fps && d.fps !== S.fps && d.units === "frames") fail(`This animatic counts frames at ${d.fps} fps, but the project runs at ${S.fps} fps`);
@@ -132,6 +132,16 @@ export async function load(store, input, { by = "claude", root = store.dir, forc
   fs.mkdirSync(store.aux, { recursive: true }); fs.writeFileSync(state(store), JSON.stringify({ rev: r.rev, items: seen }));
   if (d.answers?.length) r = { ...r, ...(await store.edit(d.answers.map(({ id, state, reply }) => ({ op: "setRequest", id, state, reply })), { by, label: "answer" })) };
   return { rev: r.rev, ...rep };
+}
+/** "reel.mp4#t=12.5,15" means that part of a longer file. It is cut out, so every shot and take has a file of its own. */
+async function pieces(store, files, root) {
+  const out = new Map(), jobs = new Map();
+  for (const f of files) {
+    const m = /^(.+)#t=(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/.exec(f), src = m && path.resolve(root, m[1]), st = src && fs.statSync(src, { throwIfNoEntry: false }); if (!m || !st?.isFile() || Media.kindOf(src) !== "video") continue;
+    const a = +m[2], b = +m[3]; if (b <= a) fail(`"${f}": the part must end after it begins`); const to = path.join(store.dir, "media", "parts", `${path.basename(src, path.extname(src))} ${a}-${b} ${st.size.toString(36)}.mp4`);
+    if (!fs.existsSync(to)) jobs.set(src, [...(jobs.get(src) || []), [a, b, to]]); out.set(f, to);
+  }
+  if (jobs.size) fs.mkdirSync(path.join(store.dir, "media", "parts"), { recursive: true }); await Promise.all([...jobs].map(([src, L]) => Media.cutParts(src, L.sort((x, y) => x[0] - y[0])))); return out;
 }
 export const lastRev = (s) => { try { return JSON.parse(fs.readFileSync(state(s), "utf8")).rev; } catch { return 0; } };
 const readState = (s) => { try { return JSON.parse(fs.readFileSync(state(s), "utf8")).items; } catch { return {}; } };

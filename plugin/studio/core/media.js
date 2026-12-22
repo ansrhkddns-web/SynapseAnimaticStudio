@@ -107,6 +107,15 @@ export const stackedCopy = (store, id, m) => cached(store, id + "-stack", m, "mp
 /** Copy without the notes that cameras, phones and generators hide in files. Picture and sound are not touched, except that stills are written again. */
 export const cleanCopy = (src, out, kind) => run("ffmpeg", [...Q, "-i", src, "-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1", ...(kind === "image" ? ["-frames:v", "1", "-q:v", "1"] : ["-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy", "-fflags", "+bitexact"]), "-y", out]);
 /** Chromium cannot always write AAC, which many players and sites expect. The picture is copied untouched. */
+/** Parts of one film as files of their own, to the frame. The film is decoded once for many parts: [from, to, file] in seconds. */
+export async function cutParts(src, parts) {
+  const fps = (await probe(src)).fps || 24;
+  for (let i = 0; i < parts.length; i += 24) {
+    const some = parts.slice(i, i + 24), first = Math.max(0, Math.min(...some.map((x) => x[0])) - 0.4 / fps);
+    await run("ffmpeg", [...Q, "-ss", String(first), "-i", src, ...some.flatMap(([a, b, out]) => ["-ss", String(Math.max(0, a - 0.4 / fps - first)), "-t", String(b - a), "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "14", "-pix_fmt", "yuv420p", "-c:a", "aac", "-map_metadata", "-1", "-threads", "2", "-y", out + ".part.mp4"])]);
+    for (const [, , out] of some) fs.renameSync(out + ".part.mp4", out);
+  }
+}
 export async function toAac(file) {
   const out = file + ".aac.mp4";
   try { await run("ffmpeg", [...Q, "-i", file, "-map", "0", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", "-y", out]); fs.renameSync(out, file); } finally { try { fs.unlinkSync(out); } catch {} }

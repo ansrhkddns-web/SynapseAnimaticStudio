@@ -38,7 +38,7 @@ One JSON object. Save it as `animatic.json`. Unknown keys are refused by name, s
 | `id` | Letters, digits, `_`, `-`, up to 40. **Never reuse or rename** |
 | `start` | Leave out to follow the shot before |
 | `dur` | Length on the timeline. May be left out for sound and whole clips |
-| `file` | Relative to the folder of the JSON file. Leave out for an empty shot |
+| `file` | Relative to the folder of the JSON file. Leave out for an empty shot. `reel.mp4#t=12.5,15` takes that part (seconds) of a longer film. Works in `takes` too |
 | `in`, `speed` | Where in the source to begin, and how fast (1 = normal, 0 = freeze) |
 | `takes` | Other versions to compare |
 | `label`, `note`, `words`, `prompt` | Name, what happens, the line sung or spoken, the generation prompt |
@@ -49,6 +49,15 @@ One JSON object. Save it as `animatic.json`. Unknown keys are refused by name, s
 | `fadeIn`, `fadeOut`, `mute`, `reverse`, `blend`, `fit`, `color`, `disabled` | As named |
 
 Titles take `text` as a string, or `{ "text", "size", "weight", "color", "align", "anim": "none fade rise type words pop", ... }`. Place them with `props.x` and `props.y`.
+
+## In a Claude artifact
+
+The studio also loads from the address of an artifact (`https://claude.ai/artifact/...`). Put this file into the artifact as `animatic.json`, next to `index.html`, and the films, pictures and sound at the paths it names. The user gives the studio the address, and gives it again to get your next version.
+
+- Only files of the artifact itself are used. Other addresses and paths are reported as missing.
+- Film files count against the limits of an artifact. Join short shots into one reel and name the parts with `#t=`.
+- A page that is a single file can carry it as `<script type="application/json" id="animatic">...</script>`, with pictures and sound as `data:` addresses.
+- Keep the page's own data and `animatic.json` in step. The studio reads only `animatic.json`.
 
 ## What loading does
 

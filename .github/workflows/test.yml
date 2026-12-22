@@ -3,16 +3,14 @@ on: { push: { branches: [main] }, pull_request: {}, workflow_call: {} }
 permissions: { contents: read }
 jobs:
   test:
-    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest, ubuntu-latest] } }
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, ubuntu-latest] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
-    continue-on-error: ${{ matrix.os == 'macos-latest' }} # a macOS machine is not always given; its result does not hold up a release
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - { if: runner.os == 'Windows', run: choco install ffmpeg -y --no-progress }
-      - { if: runner.os == 'macOS', run: brew install ffmpeg }
       - { if: runner.os == 'Linux', run: sudo apt-get update && sudo apt-get install -y ffmpeg }
       - run: npm test
   windows-program:

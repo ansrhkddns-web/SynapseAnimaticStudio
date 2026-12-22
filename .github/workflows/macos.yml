@@ -1,0 +1,14 @@
+name: macos
+# On its own: a macOS machine is not always given, and that must not hold up a release
+on: { push: { branches: [main] } }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: brew install ffmpeg
+      - run: npm test

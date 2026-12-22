@@ -42,6 +42,11 @@ test("a missing file is reported and never empties a shot", { skip: !dir }, asyn
   const s = make(); await load(s, doc()); const d = doc(); d.shots[0].file = "gone.mp4"; const m = C(s).s1.media, r = await load(s, d); assert.equal(C(s).s1.media, m); assert.match(r.missing[0], /gone\.mp4/);
   const q = await load(make(), { animatic: 1, shots: [{ id: "a", dur: 1 }], sound: [{ id: "song", file: "none.wav" }] }); assert.deepEqual(q.added, ["a"]); assert.equal(q.missing.length, 1);
 });
+test("a part of a reel becomes a file of its own, to the frame", { skip: !dir }, async () => {
+  const s = make(), d = { animatic: 1, fps: 24, units: "frames", shots: [{ id: "a", dur: 24, file: "a.mp4#t=0,1" }, { id: "b", file: "a.mp4#t=1.5,3.25", takes: ["a.mp4#t=0,1", "b.mp4"] }, { id: "c", dur: 5, file: "none.mp4#t=0,1" }] }, r = await load(s, d), p = s.read(), m = (id) => p.media[id];
+  assert.deepEqual([p.clips.a.dur, p.clips.b.dur, Math.round(m(p.clips.b.media).duration * 24)], [24, 42, 42]); assert.equal(p.clips.b.takes.length, 2); assert.ok(p.clips.b.takes.includes(p.clips.a.media)); assert.equal(r.missing.length, 1);
+  const again = await load(s, d); assert.deepEqual([again.added, again.changed, again.kept], [[], [], []]); await assert.rejects(load(make(), { animatic: 1, shots: [{ id: "a", file: "a.mp4#t=2,1" }] }), /end after it begins/);
+});
 test("mistakes are named", () => {
   for (const [d, re] of [[{}, /"animatic": 1/], [{ animatic: 9 }, /newer/], [{ animatic: 1, shots: [{ id: "a b" }] }, /shots\[0\]/], [{ animatic: 1, shots: [{ id: "__proto__" }] }, /shots\[0\]/], [{ animatic: 1, shots: [{ id: "constructor" }] }, /shots\[0\]/], [{ animatic: 1, shots: [{ id: "a" }, { id: "a" }] }, /twice/], [{ animatic: 1, shots: [{ id: "a", length: 3 }] }, /unknown field "length"/], [{ animatic: 1, answers: [{ id: "r", state: "done" }] }, /Only the user/], ["{", /valid JSON/]]) assert.throws(() => A.parse(d), re);
 });

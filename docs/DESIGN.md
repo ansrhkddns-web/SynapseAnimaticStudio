@@ -11,7 +11,7 @@ plugin/                           the product: what users install
   studio/mcp/server.js            the tools Claude uses
   studio/ui/                      the editor in a browser (macOS, Linux). engine.js draws, mixes and exports
   studio/vendor/                  mediabunny (MPL-2.0)
-windows/                          the Windows program, fully native (no web view)
+windows/                          the Windows program, native; a web view only reads Claude addresses (`Reader.cs`)
   engine/                         C++ DLL: decoding, drawing (Direct3D 11), text, sound, encoding
   app/                            WPF: the whole editor. Model.cs reads projects, Commands.cs is the one table of commands
   tools/                          off-screen test driver, comparison with the web engine
